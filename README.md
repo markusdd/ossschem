@@ -94,6 +94,14 @@ v1 golden design is `svb_afifo` from the adjacent `sv_base_lib` tree. Architectu
 
 Build it and run the tests as [`INSTALL.md`](INSTALL.md) describes. The viewer opens Schematic IR (`.ir.json`) only.
 
+For SystemVerilog ports with an explicit modport, the viewer shows individual
+input and output signals. For example, in [this design](fixtures/interfaces/top.sv),
+trace `data` forward through `bus.data`, `port_in.data` and `rx.data` to the
+receiver. The reverse trace from `ready` crosses the same two instances.
+This covers direct connections to individual interfaces. Interface arrays,
+ports without a modport, and logic declared inside the interface are outside
+this support.
+
 Canvas: pan (middle-drag / Alt-drag), zoom (wheel), **Fit**, click to select, **double-click** or `E` to expand a process (gates) or instance in place, or explode a generate array, `L` to expand logic beneath the selection, **Enter** on an instance drills in, **Backspace** / **Back** returns. Click a wire, pin handle, or pin label to select an individual signal. `B`/`F` trace its drivers/loads to the next visible boundary, including inside expanded instances. Shift+B/F traces into the selection. `C` / **Collapse** collapses a selected container; Escape clears tracing. Clocks and resets are stubbed, not drawn as a tree.
 
 Use **Isolate** (or `I`) on a canvas selection, or select a sidebar component and use the action buttons above the tree, to start a focused schematic. Sidebar disclosure arrows browse modules and generate-array members independently of the canvas. **Expand structure** opens instances and arrays throughout the selected subtree; **Expand logic** also opens all always/assign boxes beneath it. Both actions only add detail, so repeating them never closes anything. Select the module name at the top of the tree to apply either action to the whole module. **Trace ◀/▶** (`B`/`F`) adds the next connected drivers or loads. **Show all** restores the complete module.

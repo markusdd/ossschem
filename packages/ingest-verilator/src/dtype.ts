@@ -17,7 +17,7 @@ export function widthFromRange(range: string | undefined): Width {
   return parseColonRange(range);
 }
 
-function unpackedFromDeclRange(declRange: string | undefined): Width | undefined {
+function parseDeclRange(declRange: string | undefined): Width | undefined {
   if (declRange === undefined) {
     return undefined;
   }
@@ -35,9 +35,10 @@ function asRangeString(node: VerilatorNode): string | undefined {
 export function resolveDtype(
   byAddr: Map<string, VerilatorNode>,
   addr: string | undefined,
+  visited?: Set<string>,
 ): ResolvedDtype | undefined {
   const node = resolveAddr(byAddr, addr);
-  if (node === undefined || addr === undefined) {
+  if (node === undefined || addr === undefined || visited?.has(addr)) {
     return undefined;
   }
 
@@ -50,18 +51,33 @@ export function resolveDtype(
     };
   }
 
+  // Follow a single element/alias chain, guarding against cyclic dump pointers.
+  let element: ResolvedDtype | undefined;
+  if (["REFDTYPE", "PACKARRAYDTYPE", "UNPACKARRAYDTYPE"].includes(node.type) &&
+      typeof node.refDTypep === "string") {
+    element = resolveDtype(byAddr, node.refDTypep, (visited ?? new Set<string>()).add(addr));
+  }
+  if (node.type === "REFDTYPE" && element) {
+    return { ...element, addr };
+  }
+
+  if (node.type === "PACKARRAYDTYPE") {
+    const range = parseDeclRange(typeof node.declRange === "string" ? node.declRange : undefined);
+    if (range && element) {
+      const count = Math.abs(range.msb - range.lsb) + 1;
+      const bits = Math.abs(element.width.msb - element.width.lsb) + 1;
+      return { addr, kind: "basic", width: { msb: count * bits - 1, lsb: 0, packed: true } };
+    }
+  }
+
   if (node.type === "UNPACKARRAYDTYPE") {
-    const element = resolveDtype(
-      byAddr,
-      typeof node.refDTypep === "string" ? node.refDTypep : undefined,
-    );
     const declRange = typeof node.declRange === "string" ? node.declRange : undefined;
     return {
       addr,
       kind: "unpackArray",
       keyword: element?.keyword,
       width: element?.width ?? { msb: 0, lsb: 0, packed: true },
-      unpacked: unpackedFromDeclRange(declRange),
+      unpacked: parseDeclRange(declRange),
     };
   }
 

@@ -1,6 +1,7 @@
 import type { Design, Module, Net, Param, Port, Width } from "@ossschem/ir";
 import { parseVerilogInt, constName } from "./const.js";
 import { IdMint } from "./ids.js";
+import { expandInterfaces } from "./interfaces.js";
 import { ingestBoxes, pruneInternalBoxPorts } from "./ir-boxes.js";
 import { ingestInstances } from "./ir-instances.js";
 import { attachPortAndInstanceEndpoints } from "./ir-usedef.js";
@@ -163,9 +164,10 @@ export function ingestToIr(dump: VerilatorDump, options: IngestOptions): Design 
     if (ast.type !== "MODULE" || ast.name === "@CONST-POOL@") {
       continue;
     }
-    const mod = ingestModule(dump, ast, mint);
+    const expanded = expandInterfaces(dump, ast);
+    const mod = ingestModule(dump, expanded, mint);
     modules[mod.id] = mod;
-    astByIrId.set(mod.id, ast);
+    astByIrId.set(mod.id, expanded);
     if (typeof ast.addr === "string") {
       moduleIdByAddr.set(ast.addr, mod.id);
     }
